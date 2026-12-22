@@ -9,7 +9,7 @@ $tarea   = 'ModoTermico'
 # ejecutable no debe poder modificarlo un programa sin permisos.
 $destino = Join-Path $env:ProgramFiles 'ModoTermico'
 $exe     = Join-Path $destino 'ModoTermico.exe'
-$acceso  = Join-Path ([Environment]::GetFolderPath('Programs')) 'Modo térmico.lnk'
+$acceso  = Join-Path ([Environment]::GetFolderPath('Startup')) 'Modo térmico.lnk'
 
 if ($FaseAdmin) {
     if ($Desinstalar) {
@@ -29,6 +29,9 @@ if ($FaseAdmin) {
     exit 0
 }
 
+# Cierra el que está escuchando para poder reemplazarlo.
+Get-Process ModoTermico -ErrorAction SilentlyContinue | Stop-Process -Force
+
 $usuario = [Security.Principal.WindowsIdentity]::GetCurrent().Name
 $lista = "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -FaseAdmin `"$usuario`""
 if ($Desinstalar) { $lista += ' -Desinstalar' }
@@ -41,9 +44,9 @@ if ($Desinstalar) {
 } else {
     $s = (New-Object -ComObject WScript.Shell).CreateShortcut($acceso)
     $s.TargetPath = $exe
-    $s.Arguments = '/lanzar'
-    $s.Hotkey = $Atajo
+    $s.Arguments = "/escuchar $Atajo"
     $s.Description = 'Cambia el modo térmico (como Fn+Q)'
     $s.Save()
+    Start-Process $acceso
     "Instalado. Atajo: $Atajo"
 }

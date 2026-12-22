@@ -9,5 +9,6 @@ Pensado para un LOQ 15IAX9. Usa la interfaz WMI de Lenovo (`LENOVO_GAMEZONE_DATA
 - Otra combinación: añade `-Atajo 'Ctrl+Alt+F'`
 - Desinstalar: añade `-Desinstalar`
 
-El atajo abre un acceso directo del menú Inicio, que lanza una tarea programada con permisos de administrador.
+Al iniciar sesión arranca `ModoTermico.exe`, que espera el atajo sin permisos especiales. Al pulsarlo lanza una tarea
+programada con permisos de administrador, que es la que cambia el modo.
 El último resultado queda en `C:\Program Files\ModoTermico\ultimo.log`.

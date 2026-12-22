@@ -1,12 +1,14 @@
 // Cambia el modo térmico de un Lenovo LOQ/Legion (lo mismo que Fn+Q).
 //   ModoTermico.exe          pasa al modo siguiente (necesita administrador)
-//   ModoTermico.exe /lanzar  arranca la tarea programada, que ya tiene permisos
+//   ModoTermico.exe /escuchar Ctrl+Alt+Q
+//       se queda esperando la combinación y lanza la tarea programada, que ya tiene permisos
 using System;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Management;
 using System.Runtime.InteropServices;
+using System.Threading;
 using System.Windows.Forms;
 
 static class Programa
@@ -22,7 +24,7 @@ static class Programa
         SetProcessDPIAware();
         try
         {
-            if (args.Length > 0 && args[0] == "/lanzar") { Lanzar(); return 0; }
+            if (args.Length > 1 && args[0] == "/escuchar") return Escuchar(args[1]);
 
             uint antes, ahora;
             using (var clase = new ManagementObjectSearcher(@"root\wmi", "SELECT * FROM LENOVO_GAMEZONE_DATA"))
@@ -53,6 +55,45 @@ static class Programa
             Registrar("ERROR " + e.Message);
             Aviso.Mostrar("Error: " + e.Message, Color.Gray);
             return 1;
+        }
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct MSG { public IntPtr hwnd; public uint message; public IntPtr wParam, lParam; public uint time; public int x, y; }
+
+    [DllImport("user32.dll")]
+    static extern bool RegisterHotKey(IntPtr hWnd, int id, uint mods, uint vk);
+
+    [DllImport("user32.dll")]
+    static extern int GetMessage(out MSG m, IntPtr hWnd, uint min, uint max);
+
+    static int Escuchar(string atajo)
+    {
+        bool primero;
+        using (new Mutex(true, @"Local\ModoTermico", out primero))
+        {
+            if (!primero) return 0;
+            uint mods = 0x4000, tecla = 0; // NOREPEAT: mantenerla pulsada cuenta una vez
+            foreach (string parte in atajo.Split('+'))
+            {
+                string t = parte.Trim().ToLowerInvariant();
+                if (t == "alt") mods |= 1;
+                else if (t == "ctrl") mods |= 2;
+                else if (t == "shift") mods |= 4;
+                else if (t == "win") mods |= 8;
+                else tecla = (uint)(Keys)Enum.Parse(typeof(Keys), t.Length == 1 && char.IsDigit(t[0]) ? "D" + t : t, true);
+            }
+            if (!RegisterHotKey(IntPtr.Zero, 1, mods, tecla))
+                throw new Exception("otro programa ya usa " + atajo);
+
+            MSG m;
+            while (GetMessage(out m, IntPtr.Zero, 0, 0) > 0)
+            {
+                if (m.message != 0x312) continue; // WM_HOTKEY
+                try { Lanzar(); }
+                catch (Exception e) { Aviso.Mostrar("Error: " + e.Message, Color.Gray); }
+            }
+            return 0;
         }
     }
 
@@ -120,7 +161,7 @@ class Aviso : Form
     {
         using (var f = new Aviso())
         using (var fuente = new Font("Segoe UI Semibold", 16f))
-        using (var reloj = new Timer())
+        using (var reloj = new System.Windows.Forms.Timer())
         {
             var area = Screen.FromPoint(Cursor.Position).WorkingArea;
             var t = TextRenderer.MeasureText(texto, fuente);
