@@ -21,16 +21,17 @@ Nothing else to install: it is compiled with the .NET Framework that ships with 
 
 ## Installation
 
-Download the repository and run this in PowerShell from its folder:
+1. **[Download ModoTermico.zip](https://github.com/danieldiaz06/modo-termico/releases/latest/download/ModoTermico.zip)** and extract it to a folder.
+2. Open `Instalar.cmd`. It asks for administrator permission once.
+
+It is not signed, so Windows may show a warning before opening it. The ZIP only contains scripts and source code you
+can read: the program is compiled on your computer during installation.
+
+To remove it, open `Desinstalar.cmd`. For a different shortcut, install it from PowerShell:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\instalar.ps1
+powershell -ExecutionPolicy Bypass -File .\instalar.ps1 -Atajo 'Ctrl+Alt+F'
 ```
-
-It asks for administrator permission once.
-
-- Another shortcut: add `-Atajo 'Ctrl+Alt+F'`
-- Uninstall: add `-Desinstalar`
 
 ## How it works
 

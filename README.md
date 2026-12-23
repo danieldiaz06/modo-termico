@@ -21,16 +21,17 @@ No hay que instalar nada más: se compila con el .NET Framework que ya trae Wind
 
 ## Instalación
 
-Descarga el repositorio y, desde su carpeta, ejecuta en PowerShell:
+1. **[Descarga ModoTermico.zip](https://github.com/danieldiaz06/modo-termico/releases/latest/download/ModoTermico.zip)** y extráelo en una carpeta.
+2. Abre `Instalar.cmd`. Pide permiso de administrador una vez.
+
+Como no está firmado, Windows puede avisar antes de abrirlo. El ZIP solo lleva scripts y código fuente que puedes
+leer: el programa se compila en tu equipo al instalarlo.
+
+Para quitarlo, abre `Desinstalar.cmd`. Si prefieres otra combinación, instálalo desde PowerShell:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\instalar.ps1
+powershell -ExecutionPolicy Bypass -File .\instalar.ps1 -Atajo 'Ctrl+Alt+F'
 ```
-
-Pide permiso de administrador una vez.
-
-- Otra combinación: añade `-Atajo 'Ctrl+Alt+F'`
-- Desinstalar: añade `-Desinstalar`
 
 ## Cómo funciona
 
