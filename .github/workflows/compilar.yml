@@ -97,7 +97,10 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
-          script: bash android/prueba.sh "ModoTermico.apk"
+          # El primer comando quita los avisos de «no responde» de las apps del propio emulador, que taparían la pantalla.
+          script: |
+            adb shell settings put global hide_error_dialogs 1
+            bash android/prueba.sh "ModoTermico.apk"
       - uses: actions/upload-artifact@v7
         if: always()
         with:
