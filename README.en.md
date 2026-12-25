@@ -2,7 +2,7 @@
 
 <p align="center">
   <img src="assets/icono.png" width="96" alt=""><br>
-  Switch a Lenovo LOQ's thermal mode with a shortcut, from any keyboard.<br>
+  Switch the laptop's thermal mode with a shortcut, from any keyboard. For Windows and Linux; on Android, it shows how hot the phone is.<br>
   <a href="README.md">Leer en español</a>
 </p>
 
