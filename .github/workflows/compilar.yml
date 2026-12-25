@@ -1,0 +1,141 @@
+name: Compilar
+
+on:
+  push:
+    branches: [main]
+    # Solo documentación: no hace falta una versión nueva.
+    paths-ignore: ['**.md', 'docs/**']
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: compilar-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Cada compilación tiene su número: las apps lo comparan con el publicado para actualizarse solas.
+  COMPILACION: ${{ github.run_number }}
+
+jobs:
+  windows:
+    name: Windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Compilar y empaquetar
+        shell: powershell
+        run: |
+          .\compilar.ps1
+          Compress-Archive ModoTermico.exe, instalar.ps1, Instalar.cmd, Desinstalar.cmd, LICENSE ModoTermico.zip
+      - uses: actions/upload-artifact@v7
+        with:
+          name: descarga-windows
+          path: |
+            ModoTermico.exe
+            ModoTermico.zip
+          if-no-files-found: error
+
+  linux:
+    name: Linux
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: linux
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup update --no-self-update stable && rustup default stable && rustup target add x86_64-unknown-linux-musl
+      - run: cargo clippy --locked -- -D warnings
+      - run: cargo test --locked
+      # Con musl no depende de nada del sistema: vale para cualquier distribución.
+      - run: cargo build --release --locked --target x86_64-unknown-linux-musl
+        env:
+          RUSTFLAGS: --remap-path-prefix=/home/runner=/
+      - run: cp target/x86_64-unknown-linux-musl/release/modo-termico ../ModoTermico-x86_64
+      - uses: actions/upload-artifact@v7
+        with:
+          name: descarga-linux
+          path: ModoTermico-x86_64
+          if-no-files-found: error
+
+  android:
+    name: Android
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          gradle-version: '9.5.0'
+      - name: Compilar el APK firmado
+        working-directory: android
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          FIRMA_CLAVE: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          FIRMA_ARCHIVO: ${{ runner.temp }}/firma.p12
+        run: |
+          if [ -z "$KEYSTORE" ]; then echo "Falta el secret ANDROID_KEYSTORE_BASE64"; exit 1; fi
+          echo "$KEYSTORE" | base64 -d > "$FIRMA_ARCHIVO"
+          trap 'rm -f "$FIRMA_ARCHIVO"' EXIT
+          gradle --no-daemon --console=plain lintVitalRelease assembleRelease
+          cp build/outputs/apk/release/*-release.apk "$GITHUB_WORKSPACE/ModoTermico.apk"
+          "$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner" verify --print-certs "$GITHUB_WORKSPACE/ModoTermico.apk" | grep -q "CN=Agenda"
+      - name: Permitir la virtualización
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Abrirla en un emulador
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: bash android/prueba.sh "ModoTermico.apk"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: capturas-android
+          path: capturas
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v7
+        with:
+          name: descarga-android
+          path: ModoTermico.apk
+          if-no-files-found: error
+
+  publicar:
+    name: Publicar descargas
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [windows, linux, android]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: descargas
+          pattern: descarga-*
+          merge-multiple: true
+      - name: Ficha para la actualización automática
+        working-directory: descargas
+        run: |
+          ficha() { printf '{"nombre":"%s","sha256":"%s"}' "$1" "$(sha256sum "$1" | cut -d' ' -f1)"; }
+          for f in ModoTermico.exe ModoTermico-x86_64 ModoTermico.apk; do test -s "$f"; done
+          printf '{"compilacion":%s,"archivos":{"windows":%s,"linux":%s,"android":%s}}\n' "$COMPILACION" "$(ficha ModoTermico.exe)" "$(ficha ModoTermico-x86_64)" "$(ficha ModoTermico.apk)" > actualizacion.json
+          jq . actualizacion.json
+      - name: Publicar la versión
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release create "v1.0.$COMPILACION" descargas/* \
+            --target "$GITHUB_SHA" \
+            --title "Modo térmico 1.0.$COMPILACION" \
+            --notes "Compilada automáticamente desde ${GITHUB_SHA}. Windows: ModoTermico.zip. Linux: ModoTermico-x86_64. Android: ModoTermico.apk. Se actualiza sola." \
+            --latest

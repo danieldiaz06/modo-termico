@@ -1,5 +1,7 @@
 // Cambia el modo térmico de un Lenovo LOQ/Legion (lo mismo que Fn+Q).
 //   ModoTermico.exe          pasa al modo siguiente (necesita administrador)
+//   ModoTermico.exe /actualizar
+//       pone la última versión publicada en GitHub (lo lanza una tarea programada)
 //   ModoTermico.exe /escuchar Ctrl+Alt+Q
 //       se queda esperando la combinación y lanza la tarea programada, que ya tiene permisos
 using System;
@@ -28,6 +30,12 @@ static class Programa
         try
         {
             if (args.Length > 1 && args[0] == "/escuchar") return Escuchar(args[1]);
+            if (args.Length > 0 && args[0] == "/actualizar")
+            {
+                // Sin red o sin Releases no se molesta con avisos: se reintenta mañana.
+                try { return Actualizador.Ejecutar(); }
+                catch (Exception e) { Registrar("ERROR al actualizar: " + e.Message); return 1; }
+            }
 
             uint antes, ahora;
             using (var clase = new ManagementObjectSearcher(@"root\wmi", "SELECT * FROM LENOVO_GAMEZONE_DATA"))

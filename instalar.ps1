@@ -1,4 +1,5 @@
-﻿# Compila e instala ModoTermico. Pide permiso de administrador una vez.
+﻿# Instala ModoTermico. Pide permiso de administrador una vez.
+# En el ZIP de la descarga ModoTermico.exe viene al lado; desde el código fuente, se compila.
 #   .\instalar.ps1                      atajo Ctrl+Alt+Q
 #   .\instalar.ps1 -Atajo 'Ctrl+Alt+F'  otra combinación
 #   .\instalar.ps1 -Desinstalar
@@ -13,19 +14,28 @@ $acceso  = Join-Path ([Environment]::GetFolderPath('Startup')) 'Modo térmico.ln
 
 if ($FaseAdmin) {
     if ($Desinstalar) {
-        Unregister-ScheduledTask -TaskName $tarea -Confirm:$false -ErrorAction SilentlyContinue
+        Unregister-ScheduledTask -TaskName $tarea, "${tarea}Actualizar" -Confirm:$false -ErrorAction SilentlyContinue
         if (Test-Path $destino) { Remove-Item $destino -Recurse -Force }
         exit 0
     }
     New-Item -ItemType Directory -Force $destino | Out-Null
-    $csc = Join-Path $env:windir 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
-    & $csc /nologo /target:winexe /optimize /codepage:65001 "/out:$exe" /r:System.Management.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll (Join-Path $PSScriptRoot 'ModoTermico.cs')
-    if ($LASTEXITCODE) { exit 1 }
+    $hecho = Join-Path $PSScriptRoot 'ModoTermico.exe'
+    if (Test-Path $hecho) { Copy-Item $hecho $exe -Force; Unblock-File $exe }
+    else { & (Join-Path $PSScriptRoot 'compilar.ps1') -Salida $exe }
     $ajustes = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -MultipleInstances Parallel -Priority 4 -ExecutionTimeLimit (New-TimeSpan -Minutes 1)
     Register-ScheduledTask -TaskName $tarea -Force -Settings $ajustes `
         -Action (New-ScheduledTaskAction -Execute "`"$exe`"") `
         -Principal (New-ScheduledTaskPrincipal -UserId $FaseAdmin -LogonType Interactive -RunLevel Highest) `
         -Description 'Cambia el modo térmico del portátil (como Fn+Q)' | Out-Null
+    # Actualización automática: al iniciar sesión (con dos minutos de margen) y cada día.
+    $entrada = New-ScheduledTaskTrigger -AtLogOn -User $FaseAdmin
+    $entrada.Delay = 'PT2M'
+    Register-ScheduledTask -TaskName "${tarea}Actualizar" -Force `
+        -Settings (New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -RunOnlyIfNetworkAvailable -ExecutionTimeLimit (New-TimeSpan -Minutes 10)) `
+        -Trigger $entrada, (New-ScheduledTaskTrigger -Daily -At 13:00) `
+        -Action (New-ScheduledTaskAction -Execute "`"$exe`"" -Argument '/actualizar') `
+        -Principal (New-ScheduledTaskPrincipal -UserId $FaseAdmin -LogonType Interactive -RunLevel Highest) `
+        -Description 'Busca versiones nuevas de ModoTermico en GitHub' | Out-Null
     exit 0
 }
 

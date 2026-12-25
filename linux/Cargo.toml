@@ -1,0 +1,15 @@
+[package]
+name = "modo-termico"
+version = "1.0.0"
+edition = "2024"
+description = "Cambia el modo térmico del portátil con un atajo"
+license = "MIT"
+
+# Sin dependencias: solo la biblioteca estándar.
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"
