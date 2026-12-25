@@ -2,7 +2,8 @@ name: Compilar
 
 on:
   push:
-    branches: [main]
+    # «multiplataforma» es la rama de pruebas: compila igual, pero no publica.
+    branches: [main, multiplataforma]
     # Solo documentación: no hace falta una versión nueva.
     paths-ignore: ['**.md', 'docs/**']
   pull_request:
