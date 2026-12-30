@@ -30,6 +30,7 @@ jobs:
           Compress-Archive ModoTermico.exe, instalar.ps1, Instalar.cmd, Desinstalar.cmd, LICENSE ModoTermico.zip
       - uses: actions/upload-artifact@v7
         with:
+          retention-days: 1
           name: descarga-windows
           path: |
             ModoTermico.exe
@@ -54,6 +55,7 @@ jobs:
       - run: cp target/x86_64-unknown-linux-musl/release/modo-termico ../ModoTermico-x86_64
       - uses: actions/upload-artifact@v7
         with:
+          retention-days: 1
           name: descarga-linux
           path: ModoTermico-x86_64
           if-no-files-found: error
@@ -104,11 +106,13 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with:
+          retention-days: 1
           name: capturas-android
           path: capturas
           if-no-files-found: ignore
       - uses: actions/upload-artifact@v7
         with:
+          retention-days: 1
           name: descarga-android
           path: ModoTermico.apk
           if-no-files-found: error
