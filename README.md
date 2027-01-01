@@ -2,7 +2,7 @@
 
 <p align="center">
   <img src="assets/icono.png" width="96" alt=""><br>
-  Cambia el modo térmico del portátil con un atajo, desde cualquier teclado. Para Windows y Linux; en Android, enseña el calor del móvil.<br>
+  Cambia el modo térmico del portátil con un atajo, desde cualquier teclado. Para Windows y Linux.<br>
   <a href="README.en.md">Read in English</a>
 </p>
 
@@ -18,7 +18,6 @@ Al cambiar aparece un momento el icono del modo, al estilo del aviso original.
 |---|---|---|
 | Windows 10/11 | Cambia el modo, como Fn+Q | Un Lenovo con la interfaz WMI `LENOVO_GAMEZONE_DATA`. Solo está probado en un **LOQ 15IAX9** |
 | Linux | Cambia el modo, como Fn+Q | `power-profiles-daemon`, que ya traen GNOME y Plasma. Vale para cualquier marca que lo admita |
-| Android 8 o posterior | Enseña si el móvil se está calentando | Ninguno. Android no deja cambiar el modo térmico |
 
 ## Instalación en Windows
 
@@ -49,16 +48,6 @@ Se copia en `~/.local/bin/modo-termico` y crea el atajo **Ctrl+Alt+Q** en GNOME 
 sesión). En otros escritorios hay que poner el atajo a mano, con esa orden. Para otra combinación:
 `--instalar '<Control><Alt>f'`. Para quitarlo, `modo-termico --desinstalar`.
 
-## Instalación en Android
-
-<img src="docs/android.png" width="220" align="right" alt="Modo térmico en Android">
-
-**[Descarga ModoTermico.apk](https://github.com/danieldiaz06/modo-termico/releases/latest/download/ModoTermico.apk)** y ábrelo en el móvil.
-
-Android no permite que una app cambie el modo térmico, y tampoco controla el del portátil. Lo que hace es enseñar el
-estado térmico del móvil y la temperatura de la batería, y abrir el ahorro de batería, que es lo que más lo enfría.
-También tiene un botón para los ajustes rápidos.
-
 ## Actualización automática
 
 Una vez al día se mira en las *Releases* de este repositorio si hay una versión nueva; si la hay, se descarga, se
@@ -66,7 +55,6 @@ comprueba su SHA-256 y se instala. Para eso se conecta a GitHub. No envía ning�
 
 - **Windows**: lo hace la tarea programada `ModoTermicoActualizar`, y se usa desde el siguiente inicio de sesión.
 - **Linux**: al usar el atajo. Necesita `curl`.
-- **Android**: la primera vez pide permiso; desde Android 12 las siguientes se instalan solas.
 
 ## Cómo funciona
 
@@ -78,8 +66,7 @@ El último resultado queda en `C:\Program Files\ModoTermico\ultimo.log`.
 
 En Linux el modo se cambia con `powerprofilesctl` y, si no está, con `/sys/firmware/acpi/platform_profile`.
 
-Cada push a `main` compila las tres versiones y publica una nueva. El código de Linux está en [`linux/`](linux) y el de
-Android, en Kotlin y sin librerías, en [`android/`](android).
+Cada push a `main` compila las dos versiones y publica una nueva. El código de Linux está en [`linux/`](linux).
 
 ## Licencia
 
